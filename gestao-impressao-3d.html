@@ -209,12 +209,12 @@
   .toggle-pago button.active.pago { background: var(--good); color: #0B1E15; }
   .toggle-pago button.active.pendente { background: var(--warn); color: #2A1E04; }
 
-  #addBtn, #addExpenseBtn {
+  #addBtn, #addExpenseBtn, #addDasBtn {
     margin-top: 4px; width: 100%; padding: 13px;
     background: var(--accent); color: var(--accent-ink);
     border: none; border-radius: 8px; font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer;
   }
-  #addBtn:active, #addExpenseBtn:active { transform: scale(0.98); }
+  #addBtn:active, #addExpenseBtn:active, #addDasBtn:active { transform: scale(0.98); }
 
   .summary-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
   .summary-box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 8px; text-align: center; }
@@ -363,20 +363,20 @@
         <input type="number" id="power" value="95" min="0" step="1">
       </div>
       <div class="field">
-        <label>Tarifa de energia - Copel (R$) <span class="hint">por kWh, SEM impostos (B1)</span></label>
+        <label>Tarifa de energia - Copel (R$) <span class="hint">por kWh, SEM impostos (B1, vale até 23/06/2027)</span>
         <input type="number" id="energyPrice" value="0.768" min="0" step="0.001">
       </div>
       <div class="field">
         <label>Impostos na conta <span class="hint">% (ICMS + PIS/Cofins)</span></label>
-        <input type="number" id="energyTax" value="24" min="0" max="60" step="0.1">
-        <div class="hint" style="margin-top:4px; text-align:left;">Estimativa para o PR. Jeito mais exato: divida o total da sua conta pelos kWh consumidos, coloque o resultado na tarifa e deixe impostos em 0 e bandeira verde.</div>
+        <input type="number" id="energyTax" value="25.4" min="0" max="60" step="0.1">
+        <div class="hint" style="margin-top:4px; text-align:left;">Estimativa inicial para aproximar R$ 1,03/kWh em uma conta residencial de referência. Para maior precisão, use o custo efetivo da sua fatura: total da energia (sem iluminação pública) ÷ kWh; informe esse resultado na tarifa e zere os impostos.</div>
       </div>
       <div class="field">
-        <label>Bandeira tarifária <span class="hint">custo extra da ANEEL</span></label>
+        <label>Bandeira tarifária <span class="hint">vigente em nov/2026: verde</span></label>
         <select id="flagSurcharge">
-          <option value="0">🟢 Verde — sem custo extra</option>
+          <option value="0" selected>🟢 Verde — sem custo extra</option>
           <option value="0.01885">🟡 Amarela — +R$ 1,885 /100kWh</option>
-          <option value="0.04463" selected>🔴 Vermelha 1 — +R$ 4,463 /100kWh</option>
+          <option value="0.04463">🔴 Vermelha 1 — +R$ 4,463 /100kWh</option>
           <option value="0.07877">🔴 Vermelha 2 — +R$ 7,877 /100kWh</option>
         </select>
       </div>
@@ -442,21 +442,6 @@
     </div>
 
     <div class="card">
-      <h2>🏛️ Imposto MEI</h2>
-      <div class="row">
-        <div class="field">
-          <label>DAS mensal (R$) <span class="hint">comércio 2026</span></label>
-          <input type="number" id="meiDas" value="82.05" min="0" step="0.01">
-        </div>
-        <div class="field">
-          <label>Vendas estimadas/mês <span class="hint">unidades</span></label>
-          <input type="number" id="meiMonthlySales" value="30" min="1" step="1">
-        </div>
-      </div>
-      <div class="footer-note" style="text-align:left; margin-top:0;">O DAS-MEI é fixo por mês (não é % da venda). Aqui ele é diluído entre as unidades que você estima vender no mês, pra entrar como custo em cada peça.</div>
-    </div>
-
-    <div class="card">
       <h2>🛒 Comissão de Marketplace</h2>
       <div class="field">
         <label>Plataforma</label>
@@ -481,6 +466,35 @@
         </div>
       </div>
       <div class="footer-note" style="text-align:left; margin-top:0;">A taxa fixa é cobrada em cada unidade vendida (o app multiplica pela quantidade do lote). Se a plataforma cobrar por pedido, ajuste o valor. As taxas variam por categoria e plano: confira os valores atuais.</div>
+    </div>
+
+    <div class="card">
+      <h2>💳 Taxa da maquininha Ton</h2>
+      <div class="field">
+        <label>Faixa de vendas mensais na Ton</label>
+        <select id="tonSalesTier" onchange="applyTonPreset()">
+          <option value="3000" selected>Até R$ 3 mil/mês</option>
+          <option value="6000">De R$ 3 mil a R$ 6 mil/mês</option>
+          <option value="10000">De R$ 6 mil a R$ 10 mil/mês</option>
+          <option value="30000">De R$ 10 mil a R$ 30 mil/mês</option>
+          <option value="30001">Acima de R$ 30 mil/mês</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Forma de pagamento</label>
+        <select id="cardPayment" onchange="applyCardPreset()">
+          <option value="0" selected>Pix ou dinheiro (0%)</option>
+          <option value="debit">Débito</option>
+          <option value="credit">Crédito à vista</option>
+          <option value="credit12">Crédito parcelado em 12x</option>
+          <option value="custom">Parcelamento diferente / taxa personalizada</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Taxa da maquininha <span class="hint">% por venda</span></label>
+        <input type="number" id="cardFee" value="0" min="0" max="40" step="0.01">
+      </div>
+      <div class="footer-note" style="text-align:left; margin-top:0;">Taxas de referência publicadas pela Ton para maquininha, recebimento em 1 dia útil e novos clientes. As taxas reais podem variar conforme plano, bandeira e condição da conta. Para parcelamentos de 2x a 11x, selecione taxa personalizada e confira no app Ton. Pix não tem taxa. A taxa será considerada no preço sugerido da venda direta; não será somada às comissões de marketplace.</div>
     </div>
 
     <div class="card result-card">
@@ -651,6 +665,16 @@
     </div>
 
     <div class="card">
+      <h2>🏛️ DAS-MEI do mês</h2>
+      <div class="field">
+        <label>Valor do DAS (R$) <span class="hint">comércio/indústria 2026</span></label>
+        <input type="number" id="dasValue" value="82.05" min="0" step="0.01">
+      </div>
+      <button id="addDasBtn" onclick="addDas()">Lançar DAS deste mês</button>
+      <div id="dasStatus" class="footer-note" style="text-align:left;"></div>
+    </div>
+
+    <div class="card">
       <h2>➕ Novo Gasto</h2>
       <div class="field">
         <label>Descrição</label>
@@ -666,6 +690,7 @@
             <option>Embalagem</option>
             <option>Marketing e divulgação</option>
             <option>Taxas e plataformas</option>
+            <option>Impostos (DAS-MEI)</option>
             <option>Outros</option>
           </select>
         </div>
@@ -746,7 +771,7 @@
   // ============================================================
   const calcIds = ['filamentPrice','filamentWeight','printHours','printMinutes','power','energyPrice','energyTax','flagSurcharge',
     'printerValue','printerLife','laborRate','laborTime','postProcessTime','postProcessMaterials','extraCosts','failRate','profitMargin','quantity',
-    'meiDas','meiMonthlySales','marketplaceCommission','marketplaceFixedFee'];
+    'marketplaceCommission','marketplaceFixedFee','cardFee'];
 
   let currentCalc = null;
 
@@ -792,6 +817,33 @@
     calculate();
   }
 
+  // Taxas de referência da Ton para maquininha, recebimento em 1 dia útil.
+  const TON_RATES = {
+    "3000":  { debit: 1.69, credit: 3.86, credit12: 21.39 },
+    "6000":  { debit: 1.39, credit: 3.34, credit12: 12.38 },
+    "10000": { debit: 1.32, credit: 3.25, credit12: 12.35 },
+    "30000": { debit: 1.22, credit: 3.02, credit12: 11.73 },
+    "30001": { debit: 1.19, credit: 2.85, credit12: 11.51 }
+  };
+
+  function applyTonPreset() {
+    applyCardPreset();
+  }
+
+  function applyCardPreset() {
+    const method = document.getElementById('cardPayment').value;
+    const tier = document.getElementById('tonSalesTier').value;
+    const rates = TON_RATES[tier] || TON_RATES["3000"];
+    const input = document.getElementById('cardFee');
+    if (method === 'custom') return;
+    if (method === 'debit' || method === 'credit' || method === 'credit12') {
+      input.value = rates[method];
+    } else {
+      input.value = 0;
+    }
+    calculate();
+  }
+
   function calculate() {
     const read = (id, fallback = 0) => {
       const el = document.getElementById(id);
@@ -816,10 +868,9 @@
     const postProcessTime = read('postProcessTime');
     const postProcessMaterials = read('postProcessMaterials');
     const extraCosts = read('extraCosts');
-    const meiDas = read('meiDas');
-    const meiMonthlySales = Math.max(1, Math.floor(read('meiMonthlySales', 1)));
     const marketplaceCommission = Math.min(90, read('marketplaceCommission'));
     const marketplaceFixedFee = read('marketplaceFixedFee');
+    const cardFee = Math.min(40, read('cardFee'));
     const failRate = Math.min(80, read('failRate'));
     const typedMargin = Math.min(90, read('profitMargin'));
     const marginRaised = typedMargin < 30;
@@ -832,25 +883,26 @@
     const depreciationCost = (printerValue / printerLife) * printTime;
     const laborCost = (laborTime / 60) * laborRate;
     const postProcessLaborCost = (postProcessTime / 60) * laborRate;
-    const meiTaxPerUnit = meiDas / meiMonthlySales;
-    const meiTaxTotal = meiTaxPerUnit * quantity;
-    const baseCost = filamentCost + energyCost + depreciationCost + laborCost + postProcessLaborCost + postProcessMaterials + extraCosts + meiTaxTotal;
+    const baseCost = filamentCost + energyCost + depreciationCost + laborCost + postProcessLaborCost + postProcessMaterials + extraCosts;
 
     // A taxa de falha cria uma reserva para cobrir reimpressões; margem é sobre o preço de venda.
     const riskAdjustedCost = baseCost / (1 - failRate / 100);
-    const directTotalPrice = riskAdjustedCost / (1 - profitMargin / 100);
+    const directBaseTotalPrice = riskAdjustedCost / (1 - profitMargin / 100);
+    // Gross-up da taxa para preservar a margem desejada após o desconto da operadora.
+    const directTotalPrice = directBaseTotalPrice / (1 - cardFee / 100);
     const directUnitPrice = directTotalPrice / quantity;
 
     // Comissão incide sobre o preço anunciado; taxa fixa é cobrada uma vez por pedido.
     const marketplaceFixedFeeTotal = marketplaceFixedFee * quantity;
-    const marketplaceTotalPrice = (directTotalPrice + marketplaceFixedFeeTotal) / (1 - marketplaceCommission / 100);
+    const marketplaceTotalPrice = (directBaseTotalPrice + marketplaceFixedFeeTotal) / (1 - marketplaceCommission / 100);
     const marketplaceUnitPrice = marketplaceTotalPrice / quantity;
     const marketplaceFeeTotal = marketplaceTotalPrice * marketplaceCommission / 100 + marketplaceFixedFeeTotal;
     const selectedPlatform = document.getElementById('marketplacePlatform').value;
     const usingMarketplace = selectedPlatform !== '0|0' && (marketplaceCommission > 0 || marketplaceFixedFee > 0);
     const selectedTotalPrice = usingMarketplace ? marketplaceTotalPrice : directTotalPrice;
     const selectedUnitPrice = selectedTotalPrice / quantity;
-    const selectedNetRevenue = selectedTotalPrice - (usingMarketplace ? marketplaceFeeTotal : 0);
+    const cardFeeTotal = usingMarketplace ? 0 : selectedTotalPrice * cardFee / 100;
+    const selectedNetRevenue = selectedTotalPrice - (usingMarketplace ? marketplaceFeeTotal : cardFeeTotal);
     const selectedProfit = selectedNetRevenue - riskAdjustedCost;
     const selectedMargin = selectedNetRevenue > 0 ? (selectedProfit / selectedNetRevenue) * 100 : 0;
     const productionCostPerUnit = baseCost / quantity;
@@ -873,13 +925,13 @@
       <div><span>Pós-processamento (mão de obra)</span><span>R$ ${fmt(postProcessLaborCost)}</span></div>
       <div><span>Materiais de pós-processamento</span><span>R$ ${fmt(postProcessMaterials)}</span></div>
       <div><span>Extras</span><span>R$ ${fmt(extraCosts)}</span></div>
-      <div><span>DAS-MEI diluído (${quantity} un)</span><span>R$ ${fmt(meiTaxTotal)}</span></div>
       <div><span>Custo de produção do lote</span><span>R$ ${fmt(baseCost)}</span></div>
       <div><span>Reserva para falhas (${fmt(failRate)}%)</span><span>R$ ${fmt(riskAdjustedCost - baseCost)}</span></div>
       <div><span>Custo ajustado / unidade</span><span>R$ ${fmt(riskCostPerUnit)}</span></div>
       <div><span>Preço venda direta / unidade</span><span>R$ ${fmt(directUnitPrice)}</span></div>
       <div><span>Preço venda direta / lote</span><span>R$ ${fmt(directTotalPrice)}</span></div>
       ${(marketplaceCommission > 0 || marketplaceFixedFee > 0) ? `<div><span>Taxas do marketplace / lote</span><span>R$ ${fmt(marketplaceFeeTotal)}</span></div><div><span>Preço marketplace / unidade</span><span>R$ ${fmt(marketplaceUnitPrice)}</span></div><div><span>Preço marketplace / lote</span><span>R$ ${fmt(marketplaceTotalPrice)}</span></div>` : ''}
+      ${!usingMarketplace && cardFee > 0 ? `<div><span>Taxa Ton (${fmt(cardFee)}%) / lote</span><span>R$ ${fmt(cardFeeTotal)}</span></div>` : ''}
       <div><span>Preço sugerido selecionado / unidade</span><span>R$ ${fmt(selectedUnitPrice)}</span></div>
       <div><span>Preço sugerido selecionado / lote</span><span>R$ ${fmt(selectedTotalPrice)}</span></div>
       <div><span>Receita líquida após taxas</span><span>R$ ${fmt(selectedNetRevenue)}</span></div>
@@ -894,7 +946,7 @@
       finalPrice: selectedTotalPrice, profit: selectedProfit,
       profitMarginReal: selectedMargin, printer: currentPrinterName(),
       directUnitPrice, directTotalPrice, marketplaceUnitPrice,
-      marketplaceTotalPrice, marketplaceFeeTotal, riskAdjustedCost, netRevenue: selectedNetRevenue
+      marketplaceTotalPrice, marketplaceFeeTotal, cardFee, cardFeeTotal, riskAdjustedCost, netRevenue: selectedNetRevenue
     };
 
     const btn = document.getElementById('registerBtn');
@@ -945,8 +997,7 @@
 
     if (log.length === 0) {
       empty.style.display = 'block';
-      wrap.style.display = 'none';
-      return;
+      wrap.style.display = 'none';      return;
     }
     empty.style.display = 'none';
     wrap.style.display = 'block';
@@ -1481,6 +1532,34 @@
     return parseInt(parts[2]) === now.getFullYear() && parseInt(parts[1]) === (now.getMonth() + 1);
   }
 
+  const DAS_CATEGORY = 'Impostos (DAS-MEI)';
+
+  function dasAlreadyThisMonth(expenses) {
+    return expenses.some(e => e.category === DAS_CATEGORY && isSameMonthISO(e.date));
+  }
+
+  function updateDasStatus(expenses) {
+    const status = document.getElementById('dasStatus');
+    const btn = document.getElementById('addDasBtn');
+    const done = dasAlreadyThisMonth(expenses);
+    status.textContent = done
+      ? '✅ O DAS deste mês já está lançado nos gastos.'
+      : 'Ainda não lançado neste mês. O DAS não entra mais no preço das peças, então ele sai do seu lucro.';
+    btn.disabled = done;
+    btn.style.opacity = done ? '0.5' : '1';
+  }
+
+  function addDas() {
+    const value = parseFloat(document.getElementById('dasValue').value) || 0;
+    if (value <= 0) return;
+    const expenses = loadExpenses();
+    if (dasAlreadyThisMonth(expenses)) { updateDasStatus(expenses); return; }
+    const monthLabel = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    expenses.unshift({ id: Date.now(), desc: 'DAS-MEI ' + monthLabel, category: DAS_CATEGORY, value, date: todayISO() });
+    saveExpenses(expenses);
+    renderFaturamento();
+  }
+
   function addExpense() {
     const desc = document.getElementById('expenseDesc').value.trim();
     const category = document.getElementById('expenseCategory').value;
@@ -1526,6 +1605,7 @@
     const prodCost = filteredLog.reduce((sum, e) => sum + e.baseCost, 0);
 
     const expenses = loadExpenses();
+    updateDasStatus(expenses);
     const filteredExpenses = currentPeriod === 'todos' ? expenses : expenses.filter(e => isSameMonthISO(e.date));
     const expensesTotal = filteredExpenses.reduce((sum, e) => sum + e.value, 0);
 
