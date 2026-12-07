@@ -285,6 +285,7 @@
   .stock-summary span:last-child { font-family: 'JetBrains Mono', monospace; color: var(--text); font-weight: 700; }
 
   button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+ .card button:not(.del-btn):not(.status-badge) { cursor:pointer; } .card > button, .card .btn-row > button { padding:10px; border-radius:8px; border:1px solid var(--line); background:var(--panel-2); color:var(--text); } @media print { button,.main-tabs {display:none!important} body{background:white;color:black} } .main-tabs{flex-wrap:wrap}.main-tabs button{flex:1 0 18%}.card button{cursor:pointer;padding:8px;border-radius:6px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);margin:3px}.mixline{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:5px;margin:6px 0}.bar3{height:12px;background:var(--accent);border-radius:3px}.card input{margin-bottom:5px}
 </style>
 </head>
 <body>
@@ -292,7 +293,7 @@
   <h1>🖨️ ADeus 3D</h1>
   <div class="subtitle">Precifique suas peças e controle vendas e pagamentos</div>
 
-  <div class="main-tabs">
+  <div class="main-tabs"><button data-tab="config" onclick="showMainTab('config')">Backup</button><button data-tab="maquinas" onclick="showMainTab('maquinas')">Impressoras</button><button data-tab="materiais" onclick="showMainTab('materiais')">Filamentos</button><button data-tab="pedidos" onclick="showMainTab('pedidos')">Pedidos</button><button data-tab="produtos" onclick="showMainTab('produtos')">Produtos</button><button data-tab="painel" onclick="showMainTab('painel')">Painel</button>
     <button class="active" data-tab="calculadora" onclick="showMainTab('calculadora')">🧮 Calc.</button>
     <button data-tab="vendas" onclick="showMainTab('vendas')">💰 Vendas</button>
     <button data-tab="estoque" onclick="showMainTab('estoque')">📦 Estoque</button>
@@ -317,7 +318,7 @@
     </div>
 
     <div class="card">
-      <h2>📦 Filamento</h2>
+      <h2>📦 Filamento</h2><div id="mixRows"></div><button onclick="addMix()">+ Cor / rolo do estoque</button><button onclick="clearMix()">Usar cálculo manual</button><div class="footer-note">Informe gramas da peça e descarte por rolo. A baixa ocorre ao registrar impressão.</div>
       <div class="row">
         <div class="field">
           <label>Preço do rolo (R$) <span class="hint">por kg</span></label>
@@ -335,11 +336,12 @@
       <div class="field">
         <label>Qual impressora vai imprimir?</label>
         <select id="printerModel" onchange="applyPrinterPreset()">
-          <option value="a1|95|3529|5000" selected>Bambu Lab A1 (95W)</option>
+          <option value="a1|95|3529|5000">Bambu Lab A1 (95W)</option>
           <option value="cc2|120|4980|5000">Elegoo Centauri Carbon 2 (~120W estimado)</option>
+          <option value="media|107.5|4254.5|5000" selected>Média das duas impressoras (107,5 W)</option>
           <option value="custom">Outra / personalizada</option>
         </select>
-        <div class="hint" style="margin-top:4px; text-align:left;">Ao trocar, a potência, o valor e a vida útil são preenchidos (editáveis abaixo). A potência da Elegoo é uma estimativa: o fabricante só informa o pico (1100W em 220V). Meça com um wattímetro.</div>
+        <div class="hint" style="margin-top:4px; text-align:left;">Ao trocar, a potência, o valor e a vida útil são preenchidos (editáveis abaixo). A potência da Elegoo é uma estimativa: o fabricante só informa o pico (1100W em 220V). Meça com um wattímetro. A opção Média usa 107,5 W e valor médio de R$ 4.254,50 para calcular o desgaste; representa uma impressora por vez.</div>
       </div>
     </div>
 
@@ -360,7 +362,7 @@
       </div>
       <div class="field">
         <label>Potência média <span class="hint">watts médios imprimindo PLA</span></label>
-        <input type="number" id="power" value="95" min="0" step="1">
+        <input type="number" id="power" value="95" min="0" step="0.1">
       </div>
       <div class="field">
         <label>Tarifa de energia - Copel (R$) <span class="hint">por kWh, SEM impostos (B1, vale até 23/06/2027)</span>
@@ -368,11 +370,11 @@
       </div>
       <div class="field">
         <label>Impostos na conta <span class="hint">% (ICMS + PIS/Cofins)</span></label>
-        <input type="number" id="energyTax" value="25.4" min="0" max="60" step="0.1">
-        <div class="hint" style="margin-top:4px; text-align:left;">Estimativa inicial para aproximar R$ 1,03/kWh em uma conta residencial de referência. Para maior precisão, use o custo efetivo da sua fatura: total da energia (sem iluminação pública) ÷ kWh; informe esse resultado na tarifa e zere os impostos.</div>
+        <input type="number" id="energyTax" value="24" min="0" max="60" step="0.1">
+        <div class="hint" style="margin-top:4px; text-align:left;">Estimativa para o PR. Jeito mais exato: divida o total da sua conta pelos kWh consumidos, coloque o resultado na tarifa e deixe impostos em 0 e bandeira verde.</div>
       </div>
       <div class="field">
-        <label>Bandeira tarifária <span class="hint">vigente em nov/2026: verde</span></label>
+        <label>Bandeira tarifária <span class="hint">muda todo mês (nov/2026: verde)</span></label>
         <select id="flagSurcharge">
           <option value="0" selected>🟢 Verde — sem custo extra</option>
           <option value="0.01885">🟡 Amarela — +R$ 1,885 /100kWh</option>
@@ -387,7 +389,7 @@
       <div class="row">
         <div class="field">
           <label>Valor da impressora (R$) <span class="hint">quanto você pagou</span></label>
-          <input type="number" id="printerValue" value="3529" min="0" step="1">
+          <input type="number" id="printerValue" value="3529" min="0" step="0.01">
         </div>
         <div class="field">
           <label>Vida útil <span class="hint">horas</span></label>
@@ -469,32 +471,23 @@
     </div>
 
     <div class="card">
-      <h2>💳 Taxa da maquininha Ton</h2>
+      <h2>💳 Maquininha (Ton)</h2>
       <div class="field">
-        <label>Faixa de vendas mensais na Ton</label>
-        <select id="tonSalesTier" onchange="applyTonPreset()">
-          <option value="3000" selected>Até R$ 3 mil/mês</option>
-          <option value="6000">De R$ 3 mil a R$ 6 mil/mês</option>
-          <option value="10000">De R$ 6 mil a R$ 10 mil/mês</option>
-          <option value="30000">De R$ 10 mil a R$ 30 mil/mês</option>
-          <option value="30001">Acima de R$ 30 mil/mês</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Forma de pagamento</label>
+        <label>Forma de pagamento do cliente</label>
         <select id="cardPayment" onchange="applyCardPreset()">
-          <option value="0" selected>Pix ou dinheiro (0%)</option>
-          <option value="debit">Débito</option>
-          <option value="credit">Crédito à vista</option>
-          <option value="credit12">Crédito parcelado em 12x</option>
-          <option value="custom">Parcelamento diferente / taxa personalizada</option>
+          <option value="0" selected>Pix ou dinheiro (sem taxa)</option>
+          <option value="1.69">Débito (1,69%)</option>
+          <option value="3.86">Crédito à vista (3,86%)</option>
+          <option value="9.86">Crédito 2x (9,86%)</option>
+          <option value="21.39">Crédito 12x (21,39%)</option>
+          <option value="custom">Outra taxa / meu plano</option>
         </select>
       </div>
       <div class="field">
-        <label>Taxa da maquininha <span class="hint">% por venda</span></label>
+        <label>Taxa da maquininha <span class="hint">%</span></label>
         <input type="number" id="cardFee" value="0" min="0" max="40" step="0.01">
       </div>
-      <div class="footer-note" style="text-align:left; margin-top:0;">Taxas de referência publicadas pela Ton para maquininha, recebimento em 1 dia útil e novos clientes. As taxas reais podem variar conforme plano, bandeira e condição da conta. Para parcelamentos de 2x a 11x, selecione taxa personalizada e confira no app Ton. Pix não tem taxa. A taxa será considerada no preço sugerido da venda direta; não será somada às comissões de marketplace.</div>
+      <div class="footer-note" style="text-align:left; margin-top:0;">Taxas da Ton para quem vende até R$ 3 mil/mês e recebe em 1 dia útil (conferidas em 20/11/2026 em um comparador, não no site da Ton). Quem fatura mais paga menos, e receber na hora custa mais (crédito à vista 4,86%). Nos primeiros 30 dias ou R$ 5 mil em vendas há taxa promocional (0,57% no débito e no crédito à vista). Confira o seu plano no app da Ton e ajuste o %. Não vale para vendas em marketplace.</div>
     </div>
 
     <div class="card result-card">
@@ -525,7 +518,7 @@
           <div><span>Lucro total</span><span id="logProfit">R$ 0,00</span></div>
         </div>
         <div class="log-total">
-          <span>Total vendido registrado</span>
+          <span>Valor de venda estimado da produção</span>
           <span id="logTotal">R$ 0,00</span>
         </div>
         <button id="clearLogBtn" onclick="confirmClick(this, clearLog, '⚠️ Toque de novo para confirmar')">🗑️ Limpar registro</button>
@@ -552,7 +545,7 @@
       </div>
       <div class="row">
         <div class="field">
-          <label>Valor (R$)</label>
+          <label>Valor total da venda (R$)</label>
           <input type="number" id="saleValue" placeholder="0,00" min="0" step="0.01">
         </div>
         <div class="field">
@@ -571,7 +564,7 @@
           <button type="button" id="btnPendente" onclick="setPagoStatus(false)">⏳ Pendente</button>
         </div>
       </div>
-      <button id="addBtn" onclick="addSale()">Adicionar Venda</button>
+      <div class="row"><div class="field"><label>Taxas reais da venda (R$)</label><input type="number" id="actualFee" min="0" step="0.01" value="0"></div><div class="field"><label>Custo das peças vendidas (R$)</label><input type="number" id="actualCost" min="0" step="0.01" placeholder="Informe o custo total"></div></div><button id="addBtn" onclick="addSale()">Adicionar Venda</button>
     </div>
 
     <div class="summary-grid">
@@ -636,7 +629,7 @@
   </div>
 
   <!-- ===================== ABA FATURAMENTO ===================== -->
-  <div id="tabFaturamento" class="tab-content">
+  <div id="tabFaturamento" class="tab-content"><div class="card" id="financeNote"></div>
 
     <div class="filter-tabs">
       <button class="active" data-period="todos" onclick="setPeriod('todos')">Tudo</button>
@@ -717,7 +710,13 @@
     <div class="footer-note">Os dados ficam salvos neste navegador.</div>
   </div>
 
-  <datalist id="stockDatalist"></datalist>
+<div class="tab-content" id="tabconfig">  <div class="card"><h2>⚙️ Gestão e segurança</h2><div class="btn-row"><button onclick="backupData()">Exportar backup JSON</button><button onclick="document.getElementById('backupInput').click()">Restaurar backup</button></div><input type="file" id="backupInput" accept=".json" hidden onchange="restoreData(this)"><div class="btn-row"><button onclick="exportSales()">Exportar vendas CSV</button><button onclick="window.print()">Imprimir / PDF</button></div><div class="footer-note">Faça backup regularmente. A restauração substitui os registros locais.</div></div></div>
+<div class="tab-content" id="tabmateriais"><div class="card"><h2>🧵 Filamentos e insumos</h2><div class="field"><label>Material / marca / cor</label><input id="matName" type="text"></div><div class="row"><div class="field"><label>Quantidade em gramas</label><input id="matQty" type="number" min="0"></div><div class="field"><label>Preço por kg (R$)</label><input id="matPrice" type="number" min="0"></div></div><button onclick="saveMaterial()">Cadastrar / atualizar</button><div id="matList"></div></div></div>
+<div class="tab-content" id="tabpedidos"><div class="card"><h2>📋 Encomendas</h2><div class="field"><label>Cliente e descrição</label><input id="orderName" type="text"></div><div class="row"><div class="field"><label>Entrega</label><input id="orderDate" type="date"></div><div class="field"><label>Valor total (R$)</label><input id="orderValue" type="number" min="0"></div></div><button onclick="addOrder()">Adicionar encomenda</button><div id="orderList"></div></div></div>
+<div class="tab-content" id="tabpainel"><div class="card"><h2>Painel financeiro</h2><div id="dash"></div></div></div>
+<div class="tab-content" id="tabprodutos"><div class="card"><h2>Produtos e fichas de precificação</h2><div id="productList"></div></div></div>
+<div class="tab-content" id="tabmaquinas"><div class="card"><h2>Utilização e manutenção</h2><div id="machineStats"></div><select id="maintMachine"><option>Bambu Lab A1</option><option>Elegoo Centauri Carbon 2</option></select><input id="maintDesc" type="text" placeholder="Manutenção realizada"><input id="maintDate" type="date"><button onclick="maintenance()">Registrar manutenção</button><div id="maintList"></div></div></div>
+<datalist id="stockDatalist"></datalist>
 
 </div>
 
@@ -777,8 +776,8 @@
 
   // ---------- Impressora selecionada ----------
   const PRINTER_KEY = 'impressora_selecionada_3d';
-  const PRINTER_VALUES = ['a1|95|3529|5000', 'cc2|120|4980|5000', 'custom'];
-  const PRINTER_NAMES = { a1: 'Bambu Lab A1', cc2: 'Elegoo Centauri Carbon 2', custom: 'Outra impressora' };
+  const PRINTER_VALUES = ['a1|95|3529|5000', 'cc2|120|4980|5000', 'media|107.5|4254.5|5000', 'custom'];
+  const PRINTER_NAMES = { a1: 'Bambu Lab A1', cc2: 'Elegoo Centauri Carbon 2', media: 'Média das duas impressoras', custom: 'Outra impressora' };
 
   function currentPrinterName() {
     const id = document.getElementById('printerModel').value.split('|')[0];
@@ -788,7 +787,7 @@
   function applyPrinterPreset(save = true) {
     const val = document.getElementById('printerModel').value;
     if (save) {
-      try { localStorage.setItem(PRINTER_KEY, val); } catch (e) {}
+      try { localStorage.setItem(PRINTER_KEY, val); } catch (e) { alert("Falha ao salvar dados no navegador. Faça backup e verifique o armazenamento."); }
     }
     if (val !== 'custom') {
       const [, power, value, life] = val.split('|');
@@ -801,11 +800,27 @@
 
   function restorePrinter() {
     let saved = null;
-    try { saved = localStorage.getItem(PRINTER_KEY); } catch (e) {}
+    try { saved = localStorage.getItem(PRINTER_KEY); } catch (e) { alert("Falha ao salvar dados no navegador. Faça backup e verifique o armazenamento."); }
     if (saved && saved !== 'custom' && PRINTER_VALUES.includes(saved)) {
       document.getElementById('printerModel').value = saved;
       applyPrinterPreset(false);
     }
+  }
+
+  // ---------- Maquininha (Ton) ----------
+  function applyCardPreset() {
+    const val = document.getElementById('cardPayment').value;
+    if (val !== 'custom') document.getElementById('cardFee').value = val;
+    calculate();
+  }
+
+  // Se o usuário digitar uma taxa que não é um dos presets, o seletor vira "Outra taxa"
+  function syncCardSelect() {
+    const sel = document.getElementById('cardPayment');
+    const typed = parseFloat(document.getElementById('cardFee').value);
+    const presets = ['0', '1.69', '3.86', '9.86', '21.39'];
+    const match = presets.find(p => parseFloat(p) === typed);
+    sel.value = match !== undefined ? match : 'custom';
   }
 
   function applyMarketplacePreset() {
@@ -814,33 +829,6 @@
     const [pct, fee] = val.split('|').map(Number);
     document.getElementById('marketplaceCommission').value = pct;
     document.getElementById('marketplaceFixedFee').value = fee;
-    calculate();
-  }
-
-  // Taxas de referência da Ton para maquininha, recebimento em 1 dia útil.
-  const TON_RATES = {
-    "3000":  { debit: 1.69, credit: 3.86, credit12: 21.39 },
-    "6000":  { debit: 1.39, credit: 3.34, credit12: 12.38 },
-    "10000": { debit: 1.32, credit: 3.25, credit12: 12.35 },
-    "30000": { debit: 1.22, credit: 3.02, credit12: 11.73 },
-    "30001": { debit: 1.19, credit: 2.85, credit12: 11.51 }
-  };
-
-  function applyTonPreset() {
-    applyCardPreset();
-  }
-
-  function applyCardPreset() {
-    const method = document.getElementById('cardPayment').value;
-    const tier = document.getElementById('tonSalesTier').value;
-    const rates = TON_RATES[tier] || TON_RATES["3000"];
-    const input = document.getElementById('cardFee');
-    if (method === 'custom') return;
-    if (method === 'debit' || method === 'credit' || method === 'credit12') {
-      input.value = rates[method];
-    } else {
-      input.value = 0;
-    }
     calculate();
   }
 
@@ -887,22 +875,25 @@
 
     // A taxa de falha cria uma reserva para cobrir reimpressões; margem é sobre o preço de venda.
     const riskAdjustedCost = baseCost / (1 - failRate / 100);
-    const directBaseTotalPrice = riskAdjustedCost / (1 - profitMargin / 100);
-    // Gross-up da taxa para preservar a margem desejada após o desconto da operadora.
-    const directTotalPrice = directBaseTotalPrice / (1 - cardFee / 100);
+    const directTotalPrice = riskAdjustedCost / (1 - profitMargin / 100);
     const directUnitPrice = directTotalPrice / quantity;
 
-    // Comissão incide sobre o preço anunciado; taxa fixa é cobrada uma vez por pedido.
+    // Maquininha: a taxa incide sobre o valor pago pelo cliente (só na venda direta).
+    const cardTotalPrice = directTotalPrice / (1 - cardFee / 100);
+    const cardUnitPrice = cardTotalPrice / quantity;
+    const cardFeeTotal = cardTotalPrice * cardFee / 100;
+
+    // Comissão incide sobre o preço anunciado; a taxa fixa é cobrada por unidade vendida.
     const marketplaceFixedFeeTotal = marketplaceFixedFee * quantity;
-    const marketplaceTotalPrice = (directBaseTotalPrice + marketplaceFixedFeeTotal) / (1 - marketplaceCommission / 100);
+    const marketplaceTotalPrice = (directTotalPrice + marketplaceFixedFeeTotal) / (1 - marketplaceCommission / 100);
     const marketplaceUnitPrice = marketplaceTotalPrice / quantity;
     const marketplaceFeeTotal = marketplaceTotalPrice * marketplaceCommission / 100 + marketplaceFixedFeeTotal;
     const selectedPlatform = document.getElementById('marketplacePlatform').value;
     const usingMarketplace = selectedPlatform !== '0|0' && (marketplaceCommission > 0 || marketplaceFixedFee > 0);
-    const selectedTotalPrice = usingMarketplace ? marketplaceTotalPrice : directTotalPrice;
+    const usingCard = !usingMarketplace && cardFee > 0;
+    const selectedTotalPrice = usingMarketplace ? marketplaceTotalPrice : (usingCard ? cardTotalPrice : directTotalPrice);
     const selectedUnitPrice = selectedTotalPrice / quantity;
-    const cardFeeTotal = usingMarketplace ? 0 : selectedTotalPrice * cardFee / 100;
-    const selectedNetRevenue = selectedTotalPrice - (usingMarketplace ? marketplaceFeeTotal : cardFeeTotal);
+    const selectedNetRevenue = selectedTotalPrice - (usingMarketplace ? marketplaceFeeTotal : (usingCard ? cardFeeTotal : 0));
     const selectedProfit = selectedNetRevenue - riskAdjustedCost;
     const selectedMargin = selectedNetRevenue > 0 ? (selectedProfit / selectedNetRevenue) * 100 : 0;
     const productionCostPerUnit = baseCost / quantity;
@@ -913,6 +904,7 @@
     if (failRate > 25) warnings.push('Taxa de falha elevada: revise o perfil de impressão e a estimativa de perdas.');
     if (printTime === 0 && filamentWeight === 0) warnings.push('Informe o consumo de filamento e/ou o tempo de impressão para obter um custo realista.');
     if (marketplaceCommission >= 90) warnings.push('Comissão muito alta: confira a taxa informada.');
+    if (usingMarketplace && cardFee > 0) warnings.push('Maquininha ignorada: a venda em marketplace usa só as taxas da plataforma.');
 
     document.getElementById('finalPrice').textContent = 'R$ ' + fmt(selectedUnitPrice) + (quantity > 1 ? ' /un' : '');
     const warningHtml = warnings.map(w => `<div class="margin-warning">⚠️ ${w}</div>`).join('');
@@ -930,8 +922,8 @@
       <div><span>Custo ajustado / unidade</span><span>R$ ${fmt(riskCostPerUnit)}</span></div>
       <div><span>Preço venda direta / unidade</span><span>R$ ${fmt(directUnitPrice)}</span></div>
       <div><span>Preço venda direta / lote</span><span>R$ ${fmt(directTotalPrice)}</span></div>
+      ${cardFee > 0 ? `<div><span>Taxa da maquininha (${fmt(cardFee)}%) / lote</span><span>R$ ${fmt(cardFeeTotal)}</span></div><div><span>Preço no cartão / unidade</span><span>R$ ${fmt(cardUnitPrice)}</span></div><div><span>Preço no cartão / lote</span><span>R$ ${fmt(cardTotalPrice)}</span></div>` : ''}
       ${(marketplaceCommission > 0 || marketplaceFixedFee > 0) ? `<div><span>Taxas do marketplace / lote</span><span>R$ ${fmt(marketplaceFeeTotal)}</span></div><div><span>Preço marketplace / unidade</span><span>R$ ${fmt(marketplaceUnitPrice)}</span></div><div><span>Preço marketplace / lote</span><span>R$ ${fmt(marketplaceTotalPrice)}</span></div>` : ''}
-      ${!usingMarketplace && cardFee > 0 ? `<div><span>Taxa Ton (${fmt(cardFee)}%) / lote</span><span>R$ ${fmt(cardFeeTotal)}</span></div>` : ''}
       <div><span>Preço sugerido selecionado / unidade</span><span>R$ ${fmt(selectedUnitPrice)}</span></div>
       <div><span>Preço sugerido selecionado / lote</span><span>R$ ${fmt(selectedTotalPrice)}</span></div>
       <div><span>Receita líquida após taxas</span><span>R$ ${fmt(selectedNetRevenue)}</span></div>
@@ -946,7 +938,7 @@
       finalPrice: selectedTotalPrice, profit: selectedProfit,
       profitMarginReal: selectedMargin, printer: currentPrinterName(),
       directUnitPrice, directTotalPrice, marketplaceUnitPrice,
-      marketplaceTotalPrice, marketplaceFeeTotal, cardFee, cardFeeTotal, riskAdjustedCost, netRevenue: selectedNetRevenue
+      marketplaceTotalPrice, marketplaceFeeTotal, riskAdjustedCost, netRevenue: selectedNetRevenue
     };
 
     const btn = document.getElementById('registerBtn');
@@ -976,14 +968,14 @@
           netRevenue: (e.netRevenue !== undefined) ? e.netRevenue : finalPrice,
           profit: profit,
           profitMarginReal: profitMarginReal,
-          printer: e.printer || ''
+          materials: e.materials, printer: e.printer || '', stockAdded: e.stockAdded, printTime: e.printTime, filamentWeight: e.filamentWeight
         };
       });
     } catch (e) { return []; }
   }
 
   function saveLog(log) {
-    try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch (e) {}
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch (e) { alert("Falha ao salvar dados no navegador. Faça backup e verifique o armazenamento."); }
   }
 
   function renderLog() {
@@ -997,15 +989,15 @@
 
     if (log.length === 0) {
       empty.style.display = 'block';
-      wrap.style.display = 'none';      return;
+      wrap.style.display = 'none';
+      return;
     }
     empty.style.display = 'none';
     wrap.style.display = 'block';
 
     tbody.innerHTML = log.map((entry, idx) => {
       const marginColor = entry.profitMarginReal >= 30 ? '#2e7d32' : (entry.profitMarginReal >= 0 ? '#e07b00' : '#c0392b');
-      return `
-        <tr>
+      return `        <tr>
           <td>${entry.date}</td>
           <td class="item-cell">${entry.itemName ? escapeHtml(entry.itemName) : '(sem nome)'}${entry.printer ? `<div class="log-printer">${escapeHtml(entry.printer)}</div>` : ''}</td>
           <td>${entry.quantity} un</td>
@@ -1032,7 +1024,9 @@
   }
 
   function registerPrint() {
-    if (!currentCalc) return;
+    if (!currentCalc || document.getElementById("registerBtn").classList.contains("saved")) return;
+    if (!currentCalc.itemName) return alert("Informe o nome da peça.");
+    if (!validateMix()) return;
     const log = loadLog();
     const now = new Date();
     const dateStr = now.toLocaleDateString('pt-BR');
@@ -1046,9 +1040,10 @@
       netRevenue: currentCalc.netRevenue,
       profit: currentCalc.profit,
       profitMarginReal: currentCalc.profitMarginReal,
-      printer: currentCalc.printer
+      printer: currentCalc.printer, materials: getMix(), stockAdded: true, printTime: currentCalc.printTime, filamentWeight: currentCalc.filamentWeight
     });
     saveLog(log);
+    moveMix(getMix(),-1);
     renderLog();
 
     if (currentCalc.itemName) {
@@ -1063,7 +1058,13 @@
 
   function deleteEntry(idx) {
     const log = loadLog();
+    const e = log[idx];
+    if (!e) return;
+    if (e.stockAdded) { if ((loadStock()[stockKey(e.itemName)]?.qty || 0) < e.quantity) return alert("Estorne as vendas ou ajuste o estoque antes de excluir esta impressão."); removeStockQty(e.itemName,e.quantity); }
+    else if (!confirm("Registro antigo: excluir sem alterar estoque?")) return;
+    moveMix(e.materials||[],1);
     log.splice(idx, 1);
+    renderStock();
     saveLog(log);
     renderLog();
   }
@@ -1091,6 +1092,7 @@
   }
 
   function clearLog() {
+    if (!confirm("Limpar apenas o histórico, mantendo o estoque físico?")) return;
     saveLog([]);
     renderLog();
   }
@@ -1102,6 +1104,7 @@
 
     document.getElementById('itemDesc').value = currentCalc.itemName || '';
     document.getElementById('saleValue').value = currentCalc.pricePerUnit.toFixed(2);
+    document.getElementById("actualCost").value=currentCalc.productionCostPerUnit.toFixed(2);
     document.getElementById('saleQty').value = 1;
     document.getElementById('saleDate').value = todayISO();
     setPagoStatus(false);
@@ -1128,13 +1131,13 @@
   }
 
   function saveProducts(products) {
-    try { localStorage.setItem(PRODUCTS_KEY, JSON.stringify(products)); } catch (e) {}
+    try { localStorage.setItem(PRODUCTS_KEY, JSON.stringify(products)); } catch (e) { alert("Falha ao salvar dados no navegador. Faça backup e verifique o armazenamento."); }
   }
 
   function nextProductCode() {
     let n = parseInt(localStorage.getItem(PRODUCT_COUNTER_KEY)) || 0;
     n += 1;
-    try { localStorage.setItem(PRODUCT_COUNTER_KEY, n); } catch (e) {}
+    try { localStorage.setItem(PRODUCT_COUNTER_KEY, n); } catch (e) { alert("Falha ao salvar dados no navegador. Faça backup e verifique o armazenamento."); }
     return 'PRD-' + String(n).padStart(3, '0');
   }
 
@@ -1203,7 +1206,7 @@
   }
 
   function saveStock(stock) {
-    try { localStorage.setItem(STOCK_KEY, JSON.stringify(stock)); } catch (e) {}
+    try { localStorage.setItem(STOCK_KEY, JSON.stringify(stock)); } catch (e) { alert("Falha ao salvar dados no navegador. Faça backup e verifique o armazenamento."); }
   }
 
   function stockKey(name) {
@@ -1371,7 +1374,7 @@
   }
 
   function saveSales(sales) {
-    try { localStorage.setItem(SALES_KEY, JSON.stringify(sales)); } catch (e) {}
+    try { localStorage.setItem(SALES_KEY, JSON.stringify(sales)); } catch (e) { alert("Falha ao salvar dados no navegador. Faça backup e verifique o armazenamento."); }
   }
 
   function addSale() {
@@ -1386,10 +1389,15 @@
       return;
     }
 
+    const available = loadStock()[stockKey(itemDesc)]?.qty || 0;
+    if (available < saleQty && !confirm("Estoque insuficiente. Registrar venda mesmo assim?")) return;
+    const fee = Math.max(0, Number(document.getElementById("actualFee").value)||0);
+    if (fee > saleValue) return alert("Taxa maior que a venda.");
+    const cost = Math.max(0, Number(document.getElementById("actualCost").value)||0);
     const sales = loadSales();
     sales.unshift({
       id: Date.now(),
-      clientName, itemDesc, value: saleValue, quantity: saleQty, date: saleDate, pago: currentPagoStatus
+      clientName, itemDesc, value: saleValue, quantity: saleQty, date: saleDate, pago: currentPagoStatus, stockRemoved: Math.min(available,saleQty), fee, cost: document.getElementById("actualCost").value === "" ? null : cost
     });
     saveSales(sales);
 
@@ -1406,6 +1414,7 @@
     document.getElementById('saleDate').value = todayISO();
     document.getElementById('stockHint').textContent = '';
     setPagoStatus(true);
+    document.getElementById("actualFee").value=0; document.getElementById("actualCost").value="";
     document.getElementById('clientName').focus();
 
     renderSales();
@@ -1421,13 +1430,20 @@
 
   function deleteSale(id) {
     let sales = loadSales();
+    const old = sales.find(x=>x.id===id);
+    if (old && old.stockRemoved === undefined && !confirm("Venda antiga: excluir sem estornar estoque?")) return;
+    if (old?.stockRemoved > 0) addStockQty(old.itemDesc,old.stockRemoved);
     sales = sales.filter(x => x.id !== id);
+    renderStock();
     saveSales(sales);
     renderSales();
   }
 
   function clearAll() {
+    if (!confirm("Apagar vendas e devolver ao estoque as baixas registradas na versão 2?")) return;
+    loadSales().forEach(s=>{if(s.stockRemoved>0) addStockQty(s.itemDesc,s.stockRemoved)});
     saveSales([]);
+    renderStock();
     renderSales();
   }
 
@@ -1482,7 +1498,7 @@
             ${s.pago ? '✅ Pago' : '⏳ Pendente'}
           </button>
           <div class="sale-actions">
-            <button class="del" onclick="confirmClick(this, () => deleteSale(${s.id}), '❓')">🗑️</button>
+            <button onclick="editSale(${s.id})">Editar</button><button onclick="receipt(${s.id})">Recibo</button><button class="del" onclick="confirmClick(this, () => deleteSale(${s.id}), '❓')">🗑️</button>
           </div>
         </div>
       </div>
@@ -1503,7 +1519,7 @@
   }
 
   function saveExpenses(list) {
-    try { localStorage.setItem(EXPENSES_KEY, JSON.stringify(list)); } catch (e) {}
+    try { localStorage.setItem(EXPENSES_KEY, JSON.stringify(list)); } catch (e) { alert("Falha ao salvar dados no navegador. Faça backup e verifique o armazenamento."); }
   }
 
   function setPeriod(p) {
@@ -1609,7 +1625,9 @@
     const filteredExpenses = currentPeriod === 'todos' ? expenses : expenses.filter(e => isSameMonthISO(e.date));
     const expensesTotal = filteredExpenses.reduce((sum, e) => sum + e.value, 0);
 
-    const gastos = prodCost + expensesTotal;
+    const missing = filteredSales.filter(s=>s.cost==null).length;
+    const gastos = filteredSales.reduce((a,s)=>a+(s.cost||0)+(s.fee||0),0) + expensesTotal;
+    document.getElementById("financeNote").textContent = "Recebido: R$ "+fmt(filteredSales.filter(s=>s.pago).reduce((a,s)=>a+s.value,0))+" | A receber: R$ "+fmt(filteredSales.filter(s=>!s.pago).reduce((a,s)=>a+s.value,0))+(missing?" | Atenção: "+missing+" vendas sem custo informado; lucro incompleto.":"");
     const lucro = faturamento - gastos;
 
     document.getElementById('fatFaturamento').textContent = 'R$ ' + fmt(faturamento);
@@ -1641,7 +1659,7 @@
           <div class="sale-value" style="color:var(--bad);">− R$ ${fmt(e.value)}</div>
         </div>
         <div class="sale-bottom" style="justify-content:flex-end;">
-          <button class="del" onclick="confirmClick(this, () => deleteExpense(${e.id}), '❓')">🗑️</button>
+          <button onclick="editExpense(${e.id})">Editar</button><button class="del" onclick="confirmClick(this, () => deleteExpense(${e.id}), '❓')">🗑️</button>
         </div>
       </div>
     `).join('');
@@ -1658,6 +1676,7 @@
     document.getElementById(id).addEventListener('input', calculate);
   });
   document.getElementById('itemName').addEventListener('input', calculate);
+  document.getElementById('cardFee').addEventListener('input', syncCardSelect);
   document.getElementById('itemName').addEventListener('input', updateProductCodeDisplay);
 
   restorePrinter();
@@ -1667,6 +1686,43 @@
   renderStock();
   renderFaturamento();
   updateProductCodeDisplay();
+
+const EXTRA_KEYS=['adeus_materials_v2','adeus_orders_v2','adeus_maintenance_v3','adeus_recipes_v3'];
+const backupKeys=()=>[PRINTER_KEY,LOG_KEY,PRODUCTS_KEY,PRODUCT_COUNTER_KEY,STOCK_KEY,SALES_KEY,EXPENSES_KEY,...EXTRA_KEYS];
+function downloadData(name,data,type){const a=document.createElement('a');const u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function backupData(){downloadData('adeus-backup.json',JSON.stringify({version:2,data:Object.fromEntries(backupKeys().map(k=>[k,localStorage.getItem(k)]))},null,2),'application/json')}
+async function restoreData(input){try{const b=JSON.parse(await input.files[0].text());if(b.version!==2||!b.data||!backupKeys().slice(0,9).every(k=>Object.hasOwn(b.data,k)&&(b.data[k]===null||typeof b.data[k]==='string')))throw Error();for(const k of backupKeys()){if(b.data[k]!=null&&k!==PRINTER_KEY)JSON.parse(b.data[k])}if(!confirm('Substituir os registros locais pelo backup?'))return;for(const k of backupKeys()){if(b.data[k]==null)localStorage.removeItem(k);else localStorage.setItem(k,b.data[k])}location.reload()}catch(e){alert('Backup inválido ou falha de armazenamento.')}finally{input.value=''}}
+function exportSales(){const cell=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';const rows=[['Data','Cliente','Produto','Quantidade','Total','Pago','Taxas','Custo'],...loadSales().map(s=>[s.date,s.clientName,s.itemDesc,s.quantity,s.value,s.pago?'Sim':'Não',s.fee,s.cost])];downloadData('vendas.csv','\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\n'),'text/csv;charset=utf-8')}
+function extraLoad(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return []}}
+function extraSave(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{alert('Falha ao salvar');return false}}
+function saveMaterial(){const n=document.getElementById('matName').value.trim(),q=Number(document.getElementById('matQty').value),p=Number(document.getElementById('matPrice').value);if(!n||q<0||p<0)return alert('Confira os dados');const a=extraLoad(EXTRA_KEYS[0]);const i=a.findIndex(x=>x.name===n);const m={name:n,qty:q,price:p};if(i<0)a.push(m);else a[i]=m;extraSave(EXTRA_KEYS[0],a);renderExtras()}
+function useMaterial(i){const a=extraLoad(EXTRA_KEYS[0]);const q=Number(prompt('Gramas consumidas:'));if(q>0&&q<=a[i].qty){a[i].qty-=q;extraSave(EXTRA_KEYS[0],a);renderExtras()}else if(q)alert('Quantidade inválida ou insuficiente')}
+const orderStates=['Orçamento','Aprovado','Em produção','Pronto','Entregue','Cancelado'];
+function addOrder(){const n=document.getElementById('orderName').value.trim(),d=document.getElementById('orderDate').value,v=Number(document.getElementById('orderValue').value);if(!n||!d||v<0)return alert('Confira os dados');const a=extraLoad(EXTRA_KEYS[1]);a.push({name:n,date:d,value:v,status:0});extraSave(EXTRA_KEYS[1],a);renderExtras()}
+function orderStatus(i,v){const a=extraLoad(EXTRA_KEYS[1]);a[i].status=Number(v);extraSave(EXTRA_KEYS[1],a);renderExtras()}
+function renderExtras(){document.getElementById('matList').innerHTML=extraLoad(EXTRA_KEYS[0]).map((m,i)=>`<div class="stock-item"><span>${escapeHtml(m.name)} — ${fmt(m.qty)} g | R$ ${fmt(m.price)}/kg ${m.qty<200?'⚠ Repor':''}</span><button onclick="useMaterial(${i})">Baixar</button></div>`).join('');document.getElementById('orderList').innerHTML=extraLoad(EXTRA_KEYS[1]).map((o,i)=>`<div class="sale-item">${escapeHtml(o.name)} — ${escapeHtml(o.date)} — R$ ${fmt(o.value)}<select onchange="orderStatus(${i},this.value)">${orderStates.map((t,j)=>`<option value="${j}" ${j===o.status?'selected':''}>${t}</option>`).join('')}</select></div>`).join('')}
+renderExtras();
+
+const el=id=>document.getElementById(id);
+const originalTab=showMainTab;
+showMainTab=function(tab){originalTab(tab);document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));const t=el('tab'+tab)||el('tab'+tab[0].toUpperCase()+tab.slice(1));if(t)t.classList.add('active');if(tab==='painel')dashboard();if(tab==='produtos')productsView();if(tab==='maquinas')machines();if(tab==='materiais'||tab==='pedidos')renderExtras()};
+function getMix(){return [...document.querySelectorAll('.mixline')].map(r=>({name:r.querySelector('select').value,g:Number(r.querySelector('.grams').value)+Number(r.querySelector('.waste').value)}))}
+function addMix(name='',g=0,w=0){const r=document.createElement('div');r.className='mixline';r.innerHTML='<select aria-label="Rolo">'+extraLoad(EXTRA_KEYS[0]).map(m=>`<option value="${escapeAttr(m.name)}">${escapeHtml(m.name)}</option>`).join('')+'</select><input class="grams" type="number" min="0" step="0.1" placeholder="Peça g" aria-label="Peça g"><input class="waste" type="number" min="0" step="0.1" placeholder="Descarte g" aria-label="Descarte g"><button>×</button>';el('mixRows').append(r);if(name)r.querySelector('select').value=name;r.querySelector('.grams').value=g;r.querySelector('.waste').value=w;r.oninput=syncMix;r.querySelector('button').onclick=()=>{r.remove();syncMix()};syncMix()}
+function clearMix(){el('mixRows').innerHTML='';syncMix()}
+function syncMix(){const a=getMix(),m=extraLoad(EXTRA_KEYS[0]);el('filamentWeight').readOnly=el('filamentPrice').readOnly=!!a.length;if(a.length){const g=a.reduce((n,x)=>n+x.g,0),c=a.reduce((n,x)=>n+x.g*(m.find(y=>y.name===x.name)?.price||0),0);el('filamentWeight').value=g;el('filamentPrice').value=g?c/g:0}calculate()}
+function validateMix(){const a=getMix(),m=extraLoad(EXTRA_KEYS[0]);for(const r of document.querySelectorAll('.mixline input'))if(!r.checkValidity()) {alert('Confira as gramas.');return false}for(const x of a){if(!x.name||!m.some(y=>y.name===x.name&&y.qty>=a.filter(z=>z.name===x.name).reduce((n,z)=>n+z.g,0))){alert('Estoque de filamento insuficiente.');return false}}return true}
+function moveMix(a,sign){if(!a.length)return;const m=extraLoad(EXTRA_KEYS[0]);for(const x of a){const y=m.find(z=>z.name===x.name);if(y)y.qty+=sign*x.g}extraSave(EXTRA_KEYS[0],m);renderExtras()}
+function editSale(id){const a=loadSales(),s=a.find(x=>x.id===id);if(!s)return;const n=prompt('Cliente',s.clientName),v=prompt('Valor total',s.value),f=prompt('Taxas',s.fee||0),c=prompt('Custo total (vazio se desconhecido)',s.cost??'');if([n,v,f,c].some(x=>x===null)||!n.trim()||!Number.isFinite(+v)||+v<=0||!Number.isFinite(+f)||+f<0||+f>+v||!Number.isFinite(+c)||+c<0)return;s.clientName=n;s.value=+v;s.fee=+f;s.cost=c===''?null:+c;saveSales(a);renderSales()}
+function editExpense(id){const a=loadExpenses(),s=a.find(x=>x.id===id);if(!s)return;const d=prompt('Descrição',s.desc),v=prompt('Valor',s.value);if(!d||v===null||!Number.isFinite(+v)||+v<=0)return;s.desc=d;s.value=+v;saveExpenses(a);renderFaturamento()}
+function receipt(id){const s=loadSales().find(x=>x.id===id);if(!s||!s.pago)return alert('Recibo disponível apenas para vendas pagas.');const w=window.open('','_blank');if(!w)return alert('Permita pop-ups.');w.document.write(`<html lang="pt-BR"><meta charset="utf-8"><title>Recibo ADeus 3D</title><body style="font:18px Arial;padding:40px"><h1>ADeus 3D — Recibo</h1><p>Recebemos de ${escapeHtml(s.clientName)} o valor de R$ ${fmt(s.value)}, referente a ${s.quantity} × ${escapeHtml(s.itemDesc)}.</p><p>Data da venda: ${escapeHtml(s.date)}</p><p>Assinatura: ____________________</p><button onclick="print()">Imprimir / PDF</button></body></html>`);w.document.close()}
+function productsView(){const a=Object.values(loadProducts()),r=extraLoad(EXTRA_KEYS[3]);el('productList').innerHTML=a.map((p,i)=>`<div class="stock-item"><span>${escapeHtml(p.code)} — ${escapeHtml(p.name)}</span><button onclick="loadRecipe(${i})">Precificar</button></div>`).join('')||'Nenhum produto cadastrado.'}
+function saveRecipe(){const name=el('itemName').value.trim();if(!name)return alert('Informe o produto.');registerProduct(name);const a=extraLoad(EXTRA_KEYS[3]).filter(x=>x.name!==name);a.push({name,fields:Object.fromEntries(calcIds.map(k=>[k,el(k).value])),printer:el('printerModel').value});extraSave(EXTRA_KEYS[3],a);alert('Ficha salva.')}
+function loadRecipe(i){const p=Object.values(loadProducts())[i];if(!p)return;showMainTab('calculadora');clearMix();el('itemName').value=p.name;const r=extraLoad(EXTRA_KEYS[3]).find(x=>x.name===p.name);if(r){el('printerModel').value=r.printer;for(const k of calcIds)if(r.fields[k]!=null)el(k).value=r.fields[k]}calculate();updateProductCodeDisplay()}
+function dashboard(){const a=loadSales(),e=loadExpenses(),months=[...new Set([...a.map(x=>x.date.slice(0,7)),...e.map(x=>x.date.slice(0,7))])].sort();const total=a.reduce((n,x)=>n+x.value,0),paid=a.filter(x=>x.pago).reduce((n,x)=>n+x.value,0),cost=a.reduce((n,x)=>n+(x.cost||0)+(x.fee||0),0)+e.reduce((n,x)=>n+x.value,0);let h=`<p>Faturamento R$ ${fmt(total)} | Recebido R$ ${fmt(paid)} | A receber R$ ${fmt(total-paid)}</p><p>Resultado ${a.some(x=>x.cost==null)?'parcial':'estimado'}: R$ ${fmt(total-cost)}</p>`;const vals=months.map(m=>a.filter(x=>x.date.startsWith(m)).reduce((n,x)=>n+x.value,0));h+=months.map((m,i)=>`<p>${escapeHtml(m)} — R$ ${fmt(vals[i])}</p><div class="bar3" style="width:${100*vals[i]/Math.max(1,...vals)}%"></div>`).join('');const p={};for(const x of a)p[x.itemDesc]=(p[x.itemDesc]||0)+(x.quantity||1);h+='<h2>Mais vendidos</h2>'+Object.entries(p).sort((a,b)=>b[1]-a[1]).map(([n,q])=>`<p>${escapeHtml(n)} — ${q} un.</p>`).join('');el('dash').innerHTML=h}
+function maintenance(){const d=el('maintDesc').value.trim(),date=el('maintDate').value;if(!d||!date)return alert('Informe data e serviço.');const a=extraLoad(EXTRA_KEYS[2]);a.push({machine:el('maintMachine').value,desc:d,date});extraSave(EXTRA_KEYS[2],a);el('maintDesc').value='';machines()}
+function machines(){const a=loadLog();el('machineStats').innerHTML=[...new Set(a.map(x=>x.printer).concat(['Bambu Lab A1','Elegoo Centauri Carbon 2']))].map(n=>`<p>${escapeHtml(n)}: ${fmt(a.filter(x=>x.printer===n).reduce((v,x)=>v+(x.printTime||0),0))} h registradas</p>`).join('')+'<p>Impressões com média ficam separadas, sem atribuição a uma máquina.</p>';el('maintList').innerHTML=extraLoad(EXTRA_KEYS[2]).map(x=>`<p>${escapeHtml(x.date)} — ${escapeHtml(x.machine)} — ${escapeHtml(x.desc)}</p>`).join('')}
+el('maintDate').value=todayISO();const recipeButton=document.createElement('button');recipeButton.textContent='Salvar ficha de precificação';recipeButton.onclick=saveRecipe;el('registerProductBtn').after(recipeButton);
+
 </script>
 </body>
 </html>
