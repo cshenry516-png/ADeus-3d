@@ -545,13 +545,16 @@
       </div>
       <div class="row">
         <div class="field">
-          <label>Valor total da venda (R$)</label>
+          <label>Valor por unidade (R$)</label>
           <input type="number" id="saleValue" placeholder="0,00" min="0" step="0.01">
         </div>
         <div class="field">
           <label>Quantidade vendida</label>
           <input type="number" id="saleQty" value="1" min="1" step="1">
         </div>
+      </div>
+      <div class="field" style="margin-top:-4px;">
+        <div id="saleTotalPreview" style="padding:10px 12px;background:var(--good-soft);border:1px solid var(--good);border-radius:8px;color:var(--good);font-weight:700;text-align:right;">Total da venda: R$ 0,00</div>
       </div>
       <div class="field">
         <label>Data</label>
@@ -994,10 +997,10 @@
     }
     empty.style.display = 'none';
     wrap.style.display = 'block';
-
     tbody.innerHTML = log.map((entry, idx) => {
       const marginColor = entry.profitMarginReal >= 30 ? '#2e7d32' : (entry.profitMarginReal >= 0 ? '#e07b00' : '#c0392b');
-      return `        <tr>
+      return `
+        <tr>
           <td>${entry.date}</td>
           <td class="item-cell">${entry.itemName ? escapeHtml(entry.itemName) : '(sem nome)'}${entry.printer ? `<div class="log-printer">${escapeHtml(entry.printer)}</div>` : ''}</td>
           <td>${entry.quantity} un</td>
@@ -1107,6 +1110,7 @@
     document.getElementById("actualCost").value=currentCalc.productionCostPerUnit.toFixed(2);
     document.getElementById('saleQty').value = 1;
     document.getElementById('saleDate').value = todayISO();
+    updateSaleTotalPreview();
     setPagoStatus(false);
     updateStockHint();
 
@@ -1377,11 +1381,20 @@
     try { localStorage.setItem(SALES_KEY, JSON.stringify(sales)); } catch (e) { alert("Falha ao salvar dados no navegador. Faça backup e verifique o armazenamento."); }
   }
 
+  function updateSaleTotalPreview() {
+    const unit = Math.max(0, Number(document.getElementById('saleValue').value) || 0);
+    const qty = Math.max(1, parseInt(document.getElementById('saleQty').value) || 1);
+    const total = Math.round((unit * qty + Number.EPSILON) * 100) / 100;
+    const preview = document.getElementById('saleTotalPreview');
+    if (preview) preview.textContent = 'Total da venda: R$ ' + fmt(total);
+  }
+
   function addSale() {
     const clientName = document.getElementById('clientName').value.trim();
     const itemDesc = document.getElementById('itemDesc').value.trim();
-    const saleValue = parseFloat(document.getElementById('saleValue').value) || 0;
+    const unitValue = parseFloat(document.getElementById('saleValue').value) || 0;
     const saleQty = Math.max(1, parseInt(document.getElementById('saleQty').value) || 1);
+    const saleValue = Math.round((unitValue * saleQty + Number.EPSILON) * 100) / 100;
     const saleDate = document.getElementById('saleDate').value || todayISO();
 
     if (!clientName || !itemDesc || saleValue <= 0) {
@@ -1392,12 +1405,12 @@
     const available = loadStock()[stockKey(itemDesc)]?.qty || 0;
     if (available < saleQty && !confirm("Estoque insuficiente. Registrar venda mesmo assim?")) return;
     const fee = Math.max(0, Number(document.getElementById("actualFee").value)||0);
-    if (fee > saleValue) return alert("Taxa maior que a venda.");
+    if (fee > saleValue) return alert("Taxa maior que o total da venda.");
     const cost = Math.max(0, Number(document.getElementById("actualCost").value)||0);
     const sales = loadSales();
     sales.unshift({
       id: Date.now(),
-      clientName, itemDesc, value: saleValue, quantity: saleQty, date: saleDate, pago: currentPagoStatus, stockRemoved: Math.min(available,saleQty), fee, cost: document.getElementById("actualCost").value === "" ? null : cost
+      clientName, itemDesc, unitValue, value: saleValue, quantity: saleQty, date: saleDate, pago: currentPagoStatus, stockRemoved: Math.min(available,saleQty), fee, cost: document.getElementById("actualCost").value === "" ? null : cost
     });
     saveSales(sales);
 
@@ -1411,6 +1424,7 @@
     document.getElementById('itemDesc').value = '';
     document.getElementById('saleValue').value = '';
     document.getElementById('saleQty').value = '1';
+    updateSaleTotalPreview();
     document.getElementById('saleDate').value = todayISO();
     document.getElementById('stockHint').textContent = '';
     setPagoStatus(true);
@@ -1488,7 +1502,7 @@
         <div class="sale-top">
           <div>
             <div class="sale-client">${escapeHtml(s.clientName)}</div>
-            <div class="sale-item-name">${escapeHtml(s.itemDesc)}${s.quantity && s.quantity > 1 ? ' × ' + s.quantity : ''}</div>
+            <div class="sale-item-name">${escapeHtml(s.itemDesc)}${s.quantity && s.quantity > 1 ? ' — ' + s.quantity + ' un. × R$ ' + fmt(s.unitValue ?? (s.value / s.quantity)) : ''}</div>
             <div class="sale-date">${fmtDate(s.date)}</div>
           </div>
           <div class="sale-value">R$ ${fmt(s.value)}</div>
@@ -1669,6 +1683,9 @@
   //  Inicialização
   // ============================================================
   document.getElementById('saleDate').value = todayISO();
+  document.getElementById('saleValue').addEventListener('input', updateSaleTotalPreview);
+  document.getElementById('saleQty').addEventListener('input', updateSaleTotalPreview);
+  updateSaleTotalPreview();
   document.getElementById('expenseDate').value = todayISO();
   setPagoStatus(true);
 
