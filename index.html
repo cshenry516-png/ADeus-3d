@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <script type="module" crossorigin src="./assets/index-pckKqftS.js"></script>
+  <script type="module" crossorigin src="./assets/index-CN1WJ3Q_.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-grh_qF4H.css">
 </head>
 <body>
@@ -47,10 +47,11 @@
       <div id="slicerDrop" class="slicer-drop" role="button" tabindex="0" aria-label="Enviar arquivo do fatiador">
         <b>Arraste ou toque para enviar</b>
         <span>.gcode.3mf / .gcode do Bambu Studio e OrcaSlicer/Elegoo Slicer (prioridade), .3mf, PrusaSlicer e Cura</span>
-        <span>Leitura 100% local · até 50 MB · tempo/gramas são estimativa editável</span>
+        <span>Leitura 100% local em fatias · .gcode até 1 GB · .3mf até 512 MB · tempo/gramas são estimativa editável</span>
         <input id="slicerFile" type="file" accept=".gcode,.3mf" hidden>
       </div>
       <progress id="slicerProgress" max="100" hidden></progress>
+      <button id="slicerCancel" type="button" onclick="slicerCancel()" hidden>Cancelar leitura</button>
       <div id="slicerStatus" class="slicer-status" role="status"></div>
       <div id="slicerPreview"></div>
     </div>
