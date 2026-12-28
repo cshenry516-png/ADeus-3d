@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <script type="module" crossorigin src="./assets/index-CnqYaJgJ.js"></script>
+  <script type="module" crossorigin src="./assets/index-pckKqftS.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-grh_qF4H.css">
 </head>
 <body>
@@ -436,8 +436,10 @@
     <div class="card">
       <h2>🏛️ DAS-MEI do mês</h2>
       <div class="field">
-        <label for="dasValue">Valor do DAS (R$) <span class="hint">comércio/indústria + serviço (eletricista), valores 2026</span></label>
-        <input type="number" id="dasValue" value="87.05" min="0" step="0.01">
+        <label for="dasValue">Valor do DAS (R$) <span class="hint">comércio/indústria + serviço (eletricista), padrão 2027</span></label>
+        <input type="number" id="dasValue" value="93.15" min="0" step="0.01" onchange="saveDasValue()">
+        <div class="footer-note" style="text-align:left;">DAS 2027: R$ 93,15 = INSS R$ 87,15 (5% de R$ 1.743) + ICMS R$ 1 + ISS R$ 5. Possível +R$ 1 da reforma tributária a partir de março/2027, a confirmar na guia oficial.</div>
+        <div id="dasSavedNote" class="footer-note" style="text-align:left;"></div>
       </div>
       <button id="addDasBtn" onclick="addDas()">Lançar DAS deste mês</button>
       <div id="dasStatus" class="footer-note" style="text-align:left;"></div>
@@ -446,7 +448,7 @@
     <div class="card">
       <h2>📈 Teto do MEI (ano corrente)</h2>
       <div class="field">
-        <label for="meiLimit">Limite anual (R$) <span class="hint">padrão 2027; ajuste se mudar</span></label>
+        <label for="meiLimit">Limite anual (R$) <span class="hint">padrão 2027: R$ 110 mil/ano; ajuste se mudar</span></label>
         <input type="number" id="meiLimit" value="110000" min="0" step="100" onchange="saveMeiLimit()">
       </div>
       <div id="meiMeter"></div>
