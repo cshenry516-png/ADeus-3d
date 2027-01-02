@@ -1,7 +1,7 @@
 /* ADeus 3D — service worker mínimo (rede primeiro).
    Serve só para o Chrome oferecer "Instalar app" e abrir offline com a
    última versão baixada. Online, sempre busca a versão mais nova. */
-var CACHE = 'adeus3d-v8-3-pc';
+var CACHE = 'adeus3d-v8-4-1-leitor';
 self.addEventListener('install', function (e) { self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {

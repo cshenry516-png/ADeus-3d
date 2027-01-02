@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <script type="module" crossorigin src="./assets/index-CDdnB74e.js"></script>
+  <script type="module" crossorigin src="./assets/index-vKeB6SBH.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-CmNZErFG.css">
 </head>
 <body>
@@ -42,6 +42,20 @@
       <button id="registerProductBtn" onclick="handleRegisterProduct()">📋 Cadastrar produto</button>
     </div>
 
+
+    <div class="card" id="slicerCard">
+      <h2>📂 Arquivo do fatiador</h2>
+      <div class="slicer-drop" id="slicerDrop" role="button" tabindex="0" aria-label="Enviar arquivo do fatiador">
+        <b>Arraste ou toque para enviar</b>
+        <span>.gcode.3mf / .gcode do Bambu Studio e OrcaSlicer/Elegoo Slicer (prioridade), .3mf, PrusaSlicer e Cura<br>
+        Leitura 100% local em fatias · .gcode até 1 GB · .3mf até 512 MB · tempo/gramas são estimativa editável</span>
+      </div>
+      <input type="file" id="slicerFile" accept=".gcode,.3mf,.gcode.3mf" hidden>
+      <progress id="slicerProgress" max="100" value="0" hidden></progress>
+      <button id="slicerCancel" onclick="slicerCancel()" hidden>Cancelar leitura</button>
+      <div id="slicerStatus" class="slicer-status" role="status"></div>
+      <div id="slicerPreview"></div>
+    </div>
 
     <div class="card">
       <h2><svg class="h2-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.6" y="4" width="3.2" height="16" rx="1.6"/><rect x="16.2" y="4" width="3.2" height="16" rx="1.6"/><path d="M7.8 8.2h8.4M7.8 12h8.4M7.8 15.8h8.4"/><path d="M19.4 17.5c1.6.7 2.6.1 2.9-1.3"/></svg>Filamento</h2><div id="mixRows"></div><button onclick="addMix()">+ Cor / rolo do estoque</button><button onclick="clearMix()">Usar cálculo manual</button><div class="footer-note">Informe gramas da peça e descarte por rolo. A baixa ocorre ao registrar impressão.</div>
